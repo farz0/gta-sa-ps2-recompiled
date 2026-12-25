@@ -1,0 +1,43 @@
+name: Build iOS Shell (San Andreas)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-shell:
+    runs-on: xcode-27
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+
+      - name: Install build tools
+        run: |
+          brew install cmake ninja
+
+      - name: Build clean iOS shell
+        env:
+          SA_JOBS: 3
+        run: |
+          python3 tools/ios.py shell --out build/ios/shell/GTASARecompiled-shell.ipa
+
+      - name: Verify shell
+        run: |
+          python3 tools/ios_ipa.py check build/ios/shell/GTASARecompiled-shell.ipa
+
+      - name: Upload shell IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTASARecompiled-iOS-Shell
+          path: build/ios/shell/GTASARecompiled-shell.ipa
+          if-no-files-found: error
+          retention-days: 7
